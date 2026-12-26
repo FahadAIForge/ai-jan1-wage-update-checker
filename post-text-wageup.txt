@@ -1,0 +1,21 @@
+On 1 January, 3 of these 7 staff quietly become underpaid — by $90.00 a week, $4,680 a year. Nobody changed their pay. The minimum wage moved under them.
+
+That is the Jan 1 wage trap. The rate that applies is the highest of federal, state, local and industry — and they do not all move together. California goes $16.90 to $17.40, Washington $17.13 to $17.73, Michigan jumps $13.73 to $15.00, while New York City stays at $17.00 and California fast-food stays at the $20.00 industry rate. Run the first January payroll on last year's rates and you underpay people without noticing. Guess a rate for someone whose city is missing from the roster and you can underpay them again.
+
+So I built the AI Jan 1 Wage Update Checker in n8n.
+
+It takes one staff roster — employee, state, city, industry, current rate, hours per week, hourly or exempt salaried, annual salary. Deterministic code in integer cents, never AI arithmetic, applies the highest applicable federal/state/local/industry rate for 1 Jan 2027 and works out the shortfall per hour, per week and per year.
+
+• RAISE_NEEDED — Ayesha in Fresno, California: $16.90 to $17.40, short $0.50/hour, $20.00/week, $1,040/year. Chen in Spokane, Washington: $17.13 to $17.73 at 32 hours, $19.20/week. Eli in Grand Rapids, Michigan: $13.73 to $15.00, short $1.27/hour, $50.80/week, $2,641.60/year
+• NO_CHANGE — the traps that look like raises and are not: Bilal in California fast-food already earns the $20.00 industry rate, which beats the new $17.40 state rate, and Dana in New York City stays at $17.00 because that local rate has no Jan 1 raise
+• EXEMPT_RISK — Farah, an exempt salaried manager on $71,000: safely above California's 2026 exempt threshold of $70,304, but $1,384 below the 2027 threshold of $72,384. The duties test is separate, so the checker flags the salary gap and leaves duties as unknown instead of declaring her exempt or not
+• UNKNOWN — Grace is in California on $16.90, but her city is missing from the roster. A local rate could be higher than the state rate, so the checker refuses to guess her required rate and keeps her out of the raise totals until the city is confirmed
+
+In today's test roster: 3 raises totalling $90.00/week and $4,680/year, 2 no-change, 1 exempt-risk with a $1,384 gap, 1 unknown. The built-in rate table is a demo subset — federal plus CA/WA/MI/NY, the New York City local rate and the California fast-food industry rate — so a real deployment loads and confirms the full local-rate table for its own cities before payroll. I am not claiming universal local coverage.
+
+The AI's only job is drafting the owner's update-list brief when a raise is needed, and only from the verified numbers — who to raise, to what rate, and who still needs a detail confirmed. It never changes payroll and never messages anybody. This is not legal advice; confirm rates with your state agency before payroll.
+
+Live tests 5/5 on the real webhook: the full 7-person roster above (3 raises totalling $90.00/week and $4,680/year, fast-food and New York City correctly unchanged, exempt manager flagged $1,384 under the new threshold, missing-city record UNKNOWN, owner update-list brief drafted from the verified numbers), the no-change traps (industry rate beating the state rate, zero local raise), the exempt-threshold roster ($71,000 flagged, exactly $72,384 passing the salary test with duties still unknown), the missing-detail roster (missing city and missing industry both UNKNOWN, never guessed, excluded from totals), and a focused brief roster where only the two people who needed a raise were listed for one — $20.00 and $50.80 a week — while the unknown-city employee was named only as a detail to confirm. Every brief was checked: no invented numbers, nobody put on the raise list who did not belong there, payroll never changed automatically.
+
+If your roster is heading into January across more than one state, city or industry rate — or with exempt salaries sitting near a threshold that just moved — DM me "WAGEUP" and I'll show you how this runs on your own roster.
+

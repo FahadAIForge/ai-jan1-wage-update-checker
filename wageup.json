@@ -1,0 +1,625 @@
+{
+ "id": "WageUp25",
+ "active": true,
+ "connections": {
+  "Daily Schedule (07:00 demo)": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Roster",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Roster Webhook": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Roster",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Validate Roster": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Check Jan 1 Rates",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Check Jan 1 Rates": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Route by Status",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Merge Employees": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Roster Totals Check",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Roster Totals Check": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Route by Verdict",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "AI Update-List Brief Draft": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Parse Brief",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Parse Brief": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Merge Results",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Merge Results": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Build Wage Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Build Wage Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Respond — Wage Update",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Respond — Wage Update": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Log Run Summary",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Route by Status": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Merge Employees",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 1,
+      "node": "Merge Employees",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 2,
+      "node": "Merge Employees",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 3,
+      "node": "Merge Employees",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 4,
+      "node": "Merge Employees",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Route by Verdict": {
+   "main": [
+    [
+     {
+      "index": 1,
+      "node": "Merge Results",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 0,
+      "node": "AI Update-List Brief Draft",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 0,
+      "node": "AI Update-List Brief Draft",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Groq Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "index": 0,
+      "node": "AI Update-List Brief Draft",
+      "type": "ai_languageModel"
+     }
+    ]
+   ]
+  }
+ },
+ "name": "AI Jan 1 Wage Update Checker",
+ "nodes": [
+  {
+   "id": "bdee4b48-aa62-40e1-a5e7-e9329408ba75",
+   "name": "README Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "color": 4,
+    "content": "## AI Jan 1 Wage Update Checker (demo roster - schedule runs labelled demo)\nJan 1 trap: 3 of 7 demo staff need a raise totalling $90.00/week ($4,680/year), one exempt manager slips $1,384 under the new CA threshold, one record is UNKNOWN because her city is missing. Roster Webhook POST /jan1-wage-update-checker ({roster_label, effective_date, employees:[{employee_id, name, state, city, industry, current_rate, hours_per_week, employment_type: hourly|exempt_salaried, annual_salary}]}) + daily Schedule (07:00, demo roster until a real HR/payroll feed is connected). Deterministic Code in integer cents: highest applicable rate wins among federal/state/local/industry. Table 2026 -> 1 Jan 2027: federal $7.25 unchanged; CA $16.90->$17.40, CA fast-food industry $20.00 unchanged (industry wins); WA $17.13->$17.73; MI $13.73->$15.00; NY New York City $17.00 unchanged, rest of NY $16.00 unchanged (no Jan 1 raise); CA exempt salary threshold $70,304->$72,384, duties test separate = UNKNOWN. City or industry missing = UNKNOWN, never guessed (local/industry rate could be higher), excluded from raise totals. Built-in table is the DEMO SUBSET (federal + CA/WA/MI/NY + NYC local + CA fast-food) - a real deployment must load/confirm the full local-rate table for its cities before payroll; no universal local coverage claimed. AI (Groq) drafts the owner update-list brief ONLY when a raise is needed, only from verified numbers; exempt-risk/unknown-only rosters get the deterministic report, brief=null. Payroll never changed, nobody messaged. Not legal advice; confirm rates with the state agency before payroll.",
+    "height": 400,
+    "width": 680
+   }
+  },
+  {
+   "id": "25f76713-ce99-4684-800c-05ebf8698cf8",
+   "name": "Daily Schedule (07:00 demo)",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    460
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 7 * * *"
+      }
+     ]
+    }
+   },
+   "notes": "Daily Jan 1 wage update check 07:00. Runs the labelled demo roster until a real HR/payroll feed is connected; live rosters arrive on the webhook."
+  },
+  {
+   "id": "33fe4797-a674-4051-ac8d-a57c6e12e28b",
+   "name": "Roster Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    680
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "options": {},
+    "path": "jan1-wage-update-checker",
+    "responseMode": "responseNode"
+   },
+   "notes": "POST one staff roster here (JSON): {roster_label: 'Staff roster', effective_date: '2027-01-01', employees: [{employee_id: 'E1', name: 'Ayesha', state: 'CA', city: 'Fresno', industry: 'retail', current_rate: 16.90, hours_per_week: 40, employment_type: 'hourly', annual_salary: null}, ...]}. City or industry null = UNKNOWN, never guessed. Payroll is never changed and nobody is messaged.",
+   "webhookId": "d7a1c3e5-8f2b-4a6d-9c1e-5b3f7a9d2e46"
+  },
+  {
+   "id": "23829ad4-fe35-40b5-beaa-b74e43bd47e2",
+   "name": "Validate Roster",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    280,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const body = $json.body || $json;\n// Schedule Trigger runs carry no roster: fall back to the\n// labelled demo roster so the daily run is runnable as-is. In\n// live use the webhook forwards one staff roster from the\n// HR/payroll system. City or industry missing is kept missing\n// on purpose - the checker marks it UNKNOWN, never guesses,\n// because a local or industry rate could be higher.\nconst DEMO = {\n  roster_label: 'Demo staff roster - Fri 25 Dec 2026',\n  effective_date: '2027-01-01',\n  employees: [\n    {employee_id: 'E1', name: 'Ayesha', state: 'CA', city: 'Fresno', industry: 'retail', current_rate: 16.90, hours_per_week: 40, employment_type: 'hourly', annual_salary: null},\n    {employee_id: 'E2', name: 'Bilal', state: 'CA', city: 'Fresno', industry: 'fast_food', current_rate: 20.00, hours_per_week: 40, employment_type: 'hourly', annual_salary: null},\n    {employee_id: 'E3', name: 'Chen', state: 'WA', city: 'Spokane', industry: 'retail', current_rate: 17.13, hours_per_week: 32, employment_type: 'hourly', annual_salary: null},\n    {employee_id: 'E4', name: 'Dana', state: 'NY', city: 'New York City', industry: 'retail', current_rate: 17.00, hours_per_week: 40, employment_type: 'hourly', annual_salary: null},\n    {employee_id: 'E5', name: 'Eli', state: 'MI', city: 'Grand Rapids', industry: 'retail', current_rate: 13.73, hours_per_week: 40, employment_type: 'hourly', annual_salary: null},\n    {employee_id: 'E6', name: 'Farah', state: 'CA', city: 'Fresno', industry: 'retail', current_rate: null, hours_per_week: 40, employment_type: 'exempt_salaried', annual_salary: 71000},\n    {employee_id: 'E7', name: 'Grace', state: 'CA', city: null, industry: 'retail', current_rate: 16.90, hours_per_week: 40, employment_type: 'hourly', annual_salary: null}\n  ]\n};\nconst hasEmployees = Array.isArray(body.employees);\nconst src = hasEmployees ? body : DEMO;\nconst roster_label = (src.roster_label || 'Staff roster').toString().trim();\nconst effective_date = (src.effective_date || '2027-01-01').toString().trim();\nconst source = hasEmployees ? 'webhook' : 'schedule-demo';\nfunction norm(v) {\n  if (v === null || v === undefined) return null;\n  const s = v.toString().trim().toLowerCase().replace(/[\\s-]+/g, '_');\n  return s === '' ? null : s;\n}\nfunction clean(v) {\n  if (v === null || v === undefined) return null;\n  const s = v.toString().trim();\n  return s === '' ? null : s;\n}\nif (!src.employees.length) throw new Error('Invalid roster: employees must be a non-empty array');\nreturn src.employees.map(function(x, i) {\n  if (!x || !x.employee_id || !x.name) throw new Error('Invalid roster: employee #' + (i + 1) + ' needs employee_id and name');\n  return {json: {\n    seq: i, roster_label, effective_date, source,\n    employee_id: x.employee_id.toString().trim(),\n    name: x.name.toString().trim(),\n    state: clean(x.state) ? clean(x.state).toUpperCase() : null,\n    city: clean(x.city),\n    industry: norm(x.industry),\n    current_rate_cents: (typeof x.current_rate === 'number' && isFinite(x.current_rate)) ? Math.round(x.current_rate * 100) : null,\n    hours_per_week: (typeof x.hours_per_week === 'number' && isFinite(x.hours_per_week) && x.hours_per_week > 0) ? x.hours_per_week : null,\n    employment_type: norm(x.employment_type),\n    annual_salary_cents: (typeof x.annual_salary === 'number' && isFinite(x.annual_salary)) ? Math.round(x.annual_salary * 100) : null\n  }};\n});\n"
+   }
+  },
+  {
+   "id": "6350dd73-5b17-4f2c-a356-1a535f69a52a",
+   "name": "Check Jan 1 Rates",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    520,
+    560
+   ],
+   "parameters": {
+    "jsCode": "// Deterministic per-employee Jan 1 check - AI never touches\n// this. Highest applicable rate wins among federal / state /\n// local / industry, integer cents. Built-in table is the demo\n// subset (federal + CA/WA/MI/NY + NYC local + CA fast-food);\n// a real deployment must load/confirm the full local-rate\n// table for its cities before payroll. City or industry\n// missing = UNKNOWN, never guessed. Exempt salary threshold\n// is only the salary half - the duties test stays UNKNOWN.\nconst FEDERAL = {y2026: 725, y2027: 725};\nconst STATE = {\n  CA: {y2026: 1690, y2027: 1740},\n  WA: {y2026: 1713, y2027: 1773},\n  MI: {y2026: 1373, y2027: 1500},\n  NY: {y2026: 1600, y2027: 1600}\n};\nconst LOCAL = {\n  'new_york_city': {label: 'New York City local', y2026: 1700, y2027: 1700}\n};\nconst INDUSTRY = {\n  'CA:fast_food': {label: 'CA fast-food industry', y2026: 2000, y2027: 2000}\n};\nconst EXEMPT_THRESHOLD = {\n  CA: {y2026: 7030400, y2027: 7238400}\n};\nfunction money(c) { return c === null || c === undefined ? 'UNKNOWN' : '$' + (c / 100).toFixed(2); }\nfunction normCity(v) { return v ? v.toLowerCase().replace(/[\\s-]+/g, '_') : null; }\nreturn $input.all().map(function(item) {\n  const e = item.json;\n  const flags = [];\n  let status;\n  let action_item = null;\n  let applicable_2026_cents = null;\n  let applicable_2027_cents = null;\n  let rate_source = null;\n  let shortfall_per_hour_cents = 0;\n  let shortfall_per_week_cents = 0;\n  let shortfall_per_year_cents = 0;\n  let exempt_gap_cents = 0;\n  let exempt_threshold_2027_cents = null;\n  if (e.employment_type === 'exempt_salaried') {\n    const th = e.state ? EXEMPT_THRESHOLD[e.state] : null;\n    if (!th) {\n      status = 'UNKNOWN';\n      action_item = e.name + ': confirm the exempt salary threshold for state ' + (e.state || 'MISSING') + ' - the demo table only carries CA, so this is never guessed';\n      flags.push(e.name + ' UNKNOWN - no exempt salary threshold in the demo table for state ' + (e.state || 'MISSING') + '; confirm with the state agency');\n    } else if (e.annual_salary_cents === null) {\n      status = 'UNKNOWN';\n      action_item = e.name + ': add the annual salary - exempt status cannot be checked without it';\n      flags.push(e.name + ' UNKNOWN - annual salary missing for an exempt salaried employee');\n    } else {\n      exempt_threshold_2027_cents = th.y2027;\n      if (e.annual_salary_cents < th.y2027) {\n        status = 'EXEMPT_RISK';\n        exempt_gap_cents = th.y2027 - e.annual_salary_cents;\n        action_item = e.name + ': exempt salary ' + money(e.annual_salary_cents) + ' is ' + money(exempt_gap_cents) + ' below the 1 Jan 2027 CA threshold ' + money(th.y2027) + ' (above the 2026 threshold ' + money(th.y2026) + ') - raise the salary, reclassify as non-exempt, or get advice before 1 Jan; duties test is separate and UNKNOWN here';\n        flags.push(e.name + ' EXEMPT_RISK - salary ' + money(e.annual_salary_cents) + ' clears the 2026 CA threshold ' + money(th.y2026) + ' but is ' + money(exempt_gap_cents) + ' below the 2027 threshold ' + money(th.y2027) + '; duties test UNKNOWN (separate from the salary test)');\n      } else {\n        status = 'NO_CHANGE';\n        flags.push(e.name + ' NO_CHANGE on salary - ' + money(e.annual_salary_cents) + ' meets the 1 Jan 2027 CA exempt salary threshold ' + money(th.y2027) + '; duties test is separate and UNKNOWN here, so this is not a full exempt-status clearance');\n      }\n    }\n  } else if (e.employment_type !== 'hourly') {\n    status = 'UNKNOWN';\n    action_item = e.name + ': confirm employment_type (hourly or exempt_salaried) - it is missing or unrecognised, so no rate is guessed';\n    flags.push(e.name + ' UNKNOWN - employment_type missing or unrecognised (' + (e.employment_type || 'MISSING') + ')');\n  } else {\n    const missing = [];\n    if (!e.state) missing.push('state');\n    if (!e.city) missing.push('city');\n    if (!e.industry) missing.push('industry');\n    if (e.current_rate_cents === null) missing.push('current_rate');\n    if (e.hours_per_week === null) missing.push('hours_per_week');\n    const stateRate = e.state ? STATE[e.state] : null;\n    if (e.state && !stateRate) missing.push('state rate for ' + e.state + ' (not in demo table)');\n    if (missing.length) {\n      status = 'UNKNOWN';\n      action_item = e.name + ': confirm ' + missing.join(' and ') + ' before 1 Jan - a local or industry rate could be higher than the state rate, so the required rate is never guessed and this employee is excluded from the raise totals until confirmed';\n      flags.push(e.name + ' UNKNOWN - ' + missing.join(', ') + ' missing; a local or industry rate could be higher, so no required rate is guessed and nothing is added to the raise totals');\n      if (stateRate && e.current_rate_cents !== null) {\n        flags.push(e.name + ' known floor only: ' + e.state + ' state rate rises to ' + money(stateRate.y2027) + ' on 1 Jan 2027 vs current ' + money(e.current_rate_cents) + ' - the true required rate may be higher once the missing detail is confirmed');\n      }\n    } else {\n      const local = LOCAL[normCity(e.city)] || null;\n      const industry = INDUSTRY[e.state + ':' + e.industry] || null;\n      const candidates = [\n        {label: 'federal', y2026: FEDERAL.y2026, y2027: FEDERAL.y2027},\n        {label: e.state + ' state', y2026: stateRate.y2026, y2027: stateRate.y2027}\n      ];\n      if (local) candidates.push(local);\n      if (industry) candidates.push(industry);\n      const winner = candidates.reduce(function(a, b) { return b.y2027 > a.y2027 ? b : a; });\n      applicable_2027_cents = winner.y2027;\n      applicable_2026_cents = Math.max.apply(null, candidates.map(function(c) { return c.y2026; }));\n      rate_source = winner.label;\n      if (e.current_rate_cents < applicable_2027_cents) {\n        status = 'RAISE_NEEDED';\n        shortfall_per_hour_cents = applicable_2027_cents - e.current_rate_cents;\n        shortfall_per_week_cents = Math.round(shortfall_per_hour_cents * e.hours_per_week);\n        shortfall_per_year_cents = shortfall_per_week_cents * 52;\n        action_item = e.name + ': raise ' + money(e.current_rate_cents) + ' to ' + money(applicable_2027_cents) + ' (' + rate_source + ' rate) from 1 Jan 2027 - shortfall ' + money(shortfall_per_hour_cents) + '/hour, ' + money(shortfall_per_week_cents) + '/week at ' + e.hours_per_week + 'h, ' + money(shortfall_per_year_cents) + '/year';\n        flags.push(e.name + ' RAISE_NEEDED - ' + money(e.current_rate_cents) + ' is below the 1 Jan 2027 ' + rate_source + ' rate ' + money(applicable_2027_cents) + ' (2026 applicable ' + money(applicable_2026_cents) + '); shortfall ' + money(shortfall_per_hour_cents) + '/hour, ' + money(shortfall_per_week_cents) + '/week, ' + money(shortfall_per_year_cents) + '/year');\n      } else {\n        status = 'NO_CHANGE';\n        const why = applicable_2027_cents === applicable_2026_cents\n          ? 'the applicable ' + rate_source + ' rate does not rise on 1 Jan 2027 (raise zero)'\n          : 'current rate already meets the 1 Jan 2027 ' + rate_source + ' rate';\n        flags.push(e.name + ' NO_CHANGE - ' + money(e.current_rate_cents) + ' vs 1 Jan 2027 applicable ' + money(applicable_2027_cents) + ' (' + rate_source + '); ' + why);\n      }\n    }\n  }\n  const line = e.name + ' (' + (e.state || '?') + (e.city ? ' ' + e.city : ' city MISSING')\n    + ', ' + (e.industry || 'industry MISSING') + ', ' + (e.employment_type || 'type MISSING') + '): '\n    + (e.employment_type === 'exempt_salaried'\n      ? 'salary ' + money(e.annual_salary_cents) + (exempt_threshold_2027_cents ? ' vs 2027 threshold ' + money(exempt_threshold_2027_cents) : '')\n      : money(e.current_rate_cents) + '/hour' + (applicable_2027_cents ? ' -> ' + money(applicable_2027_cents) + ' required' : ''))\n    + ', ' + status\n    + (status === 'RAISE_NEEDED' ? ' (' + money(shortfall_per_week_cents) + '/week)' : '');\n  return {json: Object.assign({}, e, {\n    status, flags, action_item, employee_line: line,\n    applicable_2026_cents, applicable_2027_cents, rate_source,\n    shortfall_per_hour_cents, shortfall_per_week_cents,\n    shortfall_per_year_cents, exempt_gap_cents,\n    exempt_threshold_2027_cents,\n    current_rate: e.current_rate_cents === null ? null : e.current_rate_cents / 100,\n    required_rate_2027: applicable_2027_cents === null ? null : applicable_2027_cents / 100,\n    shortfall_per_hour: shortfall_per_hour_cents / 100,\n    shortfall_per_week: shortfall_per_week_cents / 100,\n    shortfall_per_year: shortfall_per_year_cents / 100,\n    annual_salary: e.annual_salary_cents === null ? null : e.annual_salary_cents / 100,\n    exempt_gap: exempt_gap_cents / 100\n  })};\n});\n"
+   }
+  },
+  {
+   "id": "373c7e5e-83da-43ed-9687-a0dc66ad5328",
+   "name": "Route by Status",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    760,
+    560
+   ],
+   "parameters": {
+    "mode": "rules",
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "a89b1be5-9863-4d6b-b316-dce8383e41d7",
+          "leftValue": "={{ $json.status }}",
+          "rightValue": "RAISE_NEEDED",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "RAISE_NEEDED"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "7c125a23-cb81-48f8-93eb-15ce7cc35b76",
+          "leftValue": "={{ $json.status }}",
+          "rightValue": "NO_CHANGE",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "NO_CHANGE"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "43d81f60-3760-44a6-b39e-457533972ee7",
+          "leftValue": "={{ $json.status }}",
+          "rightValue": "EXEMPT_RISK",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "EXEMPT_RISK"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "05b05799-82f5-490a-a97a-1147f860821b",
+          "leftValue": "={{ $json.status }}",
+          "rightValue": "UNKNOWN",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "UNKNOWN"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": true,
+     "fallbackOutputKey": "UNKNOWN"
+    }
+   }
+  },
+  {
+   "id": "a95b66f5-fc3d-4af4-85e6-7ea7847138a3",
+   "name": "Merge Employees",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    1000,
+    560
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 5,
+    "options": {}
+   }
+  },
+  {
+   "id": "0ab72a63-9721-4ed5-8976-a99816dc82c3",
+   "name": "Roster Totals Check",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1240,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const meta = $('Validate Roster').first().json;\n// Merge Employees appends RAISE_NEEDED / NO_CHANGE /\n// EXEMPT_RISK / UNKNOWN (+fallback). Dedupe by employee_id,\n// restore roster order, then deterministic totals in integer\n// cents. Unknowns are excluded from raise totals - never\n// guessed. AI brief runs ONLY when a raise is needed;\n// EXEMPT_RISK/UNKNOWN-only rosters return the deterministic\n// report with brief=null and a clear next-step line.\nconst seen = {};\nconst employees = [];\n$input.all().forEach(function(i) {\n  const t = i.json;\n  if (t && t.employee_id && !seen[t.employee_id]) { seen[t.employee_id] = true; employees.push(t); }\n});\nif (!employees.length) throw new Error('Wage check failed: no employees reached the report');\nemployees.sort(function(a, b) { return a.seq - b.seq; });\nfunction money(c) { return '$' + (c / 100).toFixed(2); }\nfunction sum(key) { return employees.reduce(function(s, t) { return s + (t[key] || 0); }, 0); }\nfunction count(status) { return employees.filter(function(t) { return t.status === status; }).length; }\nconst weekly_c = sum('shortfall_per_week_cents');\nconst yearly_c = sum('shortfall_per_year_cents');\nif (yearly_c !== weekly_c * 52) throw new Error('Wage check failed: yearly ' + yearly_c + ' != weekly x52 ' + (weekly_c * 52));\nconst exempt_gap_c = sum('exempt_gap_cents');\nconst raise = employees.filter(function(t) { return t.status === 'RAISE_NEEDED'; });\nconst review = employees.filter(function(t) { return t.status !== 'NO_CHANGE'; });\nconst verdict = review.length ? 'REVIEW_NEEDED' : 'CLEAN';\nconst brief_route = raise.length ? 'AI_BRIEF' : 'DETERMINISTIC';\nconst flags = [];\nemployees.forEach(function(t) { t.flags.forEach(function(f) { flags.push(f); }); });\nconst totals = {\n  employees_total: employees.length,\n  raise_needed_count: count('RAISE_NEEDED'),\n  no_change_count: count('NO_CHANGE'),\n  exempt_risk_count: count('EXEMPT_RISK'),\n  unknown_count: count('UNKNOWN'),\n  weekly_shortfall_total: weekly_c / 100,\n  yearly_shortfall_total: yearly_c / 100,\n  exempt_gap_total: exempt_gap_c / 100,\n  effective_date: meta.effective_date\n};\nconst raise_lines = raise.map(function(t) { return t.action_item; });\nconst other_action_lines = review.filter(function(t) { return t.status !== 'RAISE_NEEDED'; })\n  .map(function(t) { return t.action_item; });\nconst action_lines = review.map(function(t) { return t.action_item; });\nconst brief_context = 'Roster: ' + meta.roster_label + '. Effective ' + meta.effective_date\n  + '. ' + employees.length + ' employees checked. Raise needed: ' + totals.raise_needed_count\n  + ' people, ' + money(weekly_c) + '/week, ' + money(yearly_c) + '/year total shortfall.'\n  + ' No change: ' + totals.no_change_count + '. Exempt risk: ' + totals.exempt_risk_count\n  + ' (salary gap total ' + money(exempt_gap_c) + ', duties test UNKNOWN). Unknown: '\n  + totals.unknown_count + ' (excluded from raise totals, never guessed).'\n  + ' Raise list (the ONLY people to raise): ' + (raise_lines.length ? raise_lines.join('; ') : 'none') + '.'\n  + ' Confirm list (exempt-risk / unknown, do NOT put these on the raise list): '\n  + (other_action_lines.length ? other_action_lines.join('; ') : 'none') + '.';\nconst next_step = verdict === 'CLEAN'\n  ? 'No action needed for 1 Jan 2027 on this roster: every checked rate already meets the highest applicable federal/state/local/industry rate in the demo table. Confirm rates with the state agency before payroll - this is not legal advice.'\n  : (raise.length\n    ? 'Owner update list below. Payroll has not been changed and nobody has been messaged - confirm rates with the state agency, then update payroll before 1 Jan 2027. Not legal advice.'\n    : 'Next step: no hourly raise is confirmed on this roster, but review is still needed - ' + other_action_lines.join('; ') + '. Payroll has not been changed and nobody has been messaged. Confirm rates and thresholds with the state agency before payroll. Not legal advice.');\nreturn [{json: {\n  roster_label: meta.roster_label, effective_date: meta.effective_date,\n  source: meta.source, employees: employees,\n  employee_lines: employees.map(function(t) { return t.employee_line; }),\n  raise_lines: raise_lines, action_lines: action_lines,\n  totals: totals, verdict: verdict, brief_route: brief_route,\n  flags: flags, brief_context: brief_context,\n  update_brief: null, next_step: next_step,\n  note: verdict === 'REVIEW_NEEDED'\n    ? 'Review needed before ' + meta.effective_date + ': ' + totals.raise_needed_count\n      + ' raise(s) totalling ' + money(weekly_c) + '/week (' + money(yearly_c) + '/year), '\n      + totals.exempt_risk_count + ' exempt-risk (gap ' + money(exempt_gap_c) + '), '\n      + totals.unknown_count + ' unknown (excluded from totals, never guessed), '\n      + totals.no_change_count + ' no-change. Payroll has not been changed and nobody has been messaged.'\n    : 'Clean roster for ' + meta.effective_date + ': all ' + employees.length\n      + ' employees already meet the highest applicable rate in the demo table. Payroll has not been changed and nobody has been messaged.'\n}}];\n"
+   }
+  },
+  {
+   "id": "f2297e06-2812-4061-b014-937916fc80fc",
+   "name": "Route by Verdict",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1480,
+    560
+   ],
+   "parameters": {
+    "mode": "rules",
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "f010ea37-9e2d-44f2-bec3-2d0ff15e48b0",
+          "leftValue": "={{ $json.brief_route }}",
+          "rightValue": "DETERMINISTIC",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "DETERMINISTIC"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "c38461ec-8e01-4235-ba36-289b2803570d",
+          "leftValue": "={{ $json.brief_route }}",
+          "rightValue": "AI_BRIEF",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "AI_BRIEF"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": true,
+     "fallbackOutputKey": "AI_BRIEF"
+    }
+   }
+  },
+  {
+   "id": "4b33c73e-83f9-4a18-8aad-a13ee0e55faa",
+   "name": "AI Update-List Brief Draft",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1720,
+    300
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ '<context>You draft a short owner update-list brief for one staff roster checked by deterministic code for the 1 Jan 2027 wage update - you did NOT decide any number, and you must never say payroll has been changed, anyone has been messaged, or the business is compliant. Use ONLY the verified numbers and lists given; never invent a number, person or fact that is not in the input. The raise list is the ONLY people to raise; exempt-risk and unknown people go on a separate confirm list, never on the raise list.</context>' + '<task>Return ONLY one JSON object, no markdown, no fences, no commentary, with flat keys: verdict, update_brief.</task>' + '<input>Verdict: ' + $json.verdict + ' | ' + $json.brief_context + '</input>' + '<rules>verdict must be exactly the verdict given. update_brief: under 140 words, plain and direct, addressed to the owner. List each raise-list person with their exact new rate and exact weekly shortfall, then the total weekly and yearly shortfall. Then name each confirm-list person only as a confirm item (exempt-risk salary gap with duties test unknown, or unknown detail to confirm) with no raise amount for them. Say to confirm rates with the state agency before payroll and that this is not legal advice. Never add a number or fact not in the input. End with exactly: Draft for human review - payroll has not been changed and nobody has been messaged.</rules>' }}",
+    "options": {
+     "systemMessage": "You draft a short owner update-list brief for one flagged Jan 1 wage roster, only from the verified numbers and lists given. Raise list only for raises; exempt-risk/unknown people are confirm items only. Never say payroll was changed, anyone was messaged, or the business is compliant; never invent numbers. Return ONLY the JSON object - no markdown, no fences, no extra commentary."
+    }
+   }
+  },
+  {
+   "id": "e41fcf4a-9ad1-448a-81a5-8af85c1a7a90",
+   "name": "Parse Brief",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1960,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// AI Agent output {output: '<json>'} for the flagged roster -\n// recover the owner update-list brief and re-attach it to the\n// checked roster. Every number always comes from Roster\n// Totals Check, never the AI. The brief is for the owner to\n// review - payroll is never changed, nobody is messaged.\nconst base = $('Roster Totals Check').first().json;\nfunction textOf(raw) {\n  if (typeof raw === 'string') return raw.trim();\n  if (raw && typeof raw === 'object') return (raw.output || raw.text || raw.message || '').toString().trim();\n  return '';\n}\nlet raw = textOf($json.output);\nraw = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\nlet parsed = null;\ntry { parsed = JSON.parse(raw); } catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (e2) { parsed = null; } }\n}\nlet draft = parsed && parsed.update_brief ? parsed.update_brief.toString().trim() : '';\nconst fallback = 'Owner update list for 1 Jan 2027: ' + base.raise_lines.join('; ')\n  + '. Total shortfall $' + base.totals.weekly_shortfall_total.toFixed(2) + '/week ($'\n  + base.totals.yearly_shortfall_total.toFixed(2) + '/year). '\n  + (base.action_lines.length > base.raise_lines.length\n    ? 'Also confirm: ' + base.action_lines.filter(function(l) { return base.raise_lines.indexOf(l) === -1; }).join('; ') + '. '\n    : '')\n  + 'Confirm rates with the state agency before payroll - not legal advice. '\n  + 'Draft for human review - payroll has not been changed and nobody has been messaged.';\nreturn {json: Object.assign({}, base, {update_brief: draft || fallback})};\n",
+    "mode": "runOnceForEachItem"
+   }
+  },
+  {
+   "id": "e8ccc958-548c-4284-8192-a8575b43176b",
+   "name": "Merge Results",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    2200,
+    560
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 2,
+    "options": {}
+   }
+  },
+  {
+   "id": "0445e7e9-58ca-4e4a-8972-bc09e64d1f55",
+   "name": "Build Wage Report",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nfunction esc(v) {\n  return (v === null || v === undefined ? '-' : v.toString())\n    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\nfunction money(v) { return v === null || v === undefined ? 'UNKNOWN' : '$' + v.toFixed(2); }\nconst rows = d.employees.map(function(t) {\n  return '<tr><td>' + esc(t.name) + '</td><td>' + esc(t.state || 'MISSING')\n    + '</td><td>' + esc(t.city || 'MISSING') + '</td><td>' + esc(t.industry || 'MISSING')\n    + '</td><td>' + esc(t.employment_type || 'MISSING') + '</td><td>'\n    + (t.employment_type === 'exempt_salaried' ? money(t.annual_salary) + '/year' : money(t.current_rate) + '/hour')\n    + '</td><td>' + (t.employment_type === 'exempt_salaried'\n      ? (t.exempt_threshold_2027_cents ? money(t.exempt_threshold_2027_cents / 100) + ' threshold' : 'UNKNOWN')\n      : money(t.required_rate_2027) + (t.rate_source ? ' (' + esc(t.rate_source) + ')' : ''))\n    + '</td><td>' + esc(t.status) + '</td><td>'\n    + (t.status === 'RAISE_NEEDED' ? money(t.shortfall_per_week) + '/week, ' + money(t.shortfall_per_year) + '/year'\n      : t.status === 'EXEMPT_RISK' ? 'gap ' + money(t.exempt_gap) : '-')\n    + '</td><td>' + esc(t.flags.join('; ') || '-') + '</td></tr>';\n}).join('');\nconst t = d.totals;\nconst html = '<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Jan 1 Wage Update - ' + esc(d.roster_label) + '</title></head><body>'\n  + '<h1>Jan 1 Wage Update Check</h1>'\n  + '<p>' + esc(d.roster_label) + ' | Effective: ' + esc(d.effective_date) + ' | Verdict: ' + d.verdict + '</p>'\n  + '<p><strong>' + t.raise_needed_count + ' raise(s) needed: ' + money(t.weekly_shortfall_total)\n  + '/week (' + money(t.yearly_shortfall_total) + '/year). ' + t.no_change_count + ' no-change, '\n  + t.exempt_risk_count + ' exempt-risk (gap ' + money(t.exempt_gap_total) + '), '\n  + t.unknown_count + ' unknown (excluded from totals, never guessed).</strong></p>'\n  + '<table border=\"1\" cellpadding=\"6\"><tr><th>Employee</th><th>State</th><th>City</th><th>Industry</th><th>Type</th><th>Current</th><th>Required 1 Jan 2027</th><th>Status</th><th>Shortfall</th><th>Flags</th></tr>' + rows + '</table>'\n  + (d.update_brief ? '<p><em>' + esc(d.update_brief) + '</em></p>' : '<p><em>' + esc(d.next_step) + '</em></p>')\n  + '<p><small>Deterministic code decides in integer cents: highest applicable rate wins among federal ($7.25 unchanged), state (CA $16.90 to $17.40, WA $17.13 to $17.73, MI $13.73 to $15.00, rest of NY $16.00 unchanged), local (New York City $17.00 unchanged, no Jan 1 raise) and industry (CA fast-food $20.00 unchanged, industry wins). CA exempt salary threshold $70,304 (2026) to $72,384 (2027); duties test separate and UNKNOWN. City or industry missing = UNKNOWN, never guessed. Built-in table is the demo subset (federal + CA/WA/MI/NY + NYC local + CA fast-food) - a real deployment must load/confirm the full local-rate table for its cities before payroll. AI only drafts the owner update-list brief from the verified numbers when a raise is needed. Payroll is never changed and nobody is messaged. Not legal advice; confirm rates with the state agency before payroll.</small></p>'\n  + '</body></html>';\nreturn [{json: Object.assign({}, d, {report_html: html})}];\n"
+   }
+  },
+  {
+   "id": "37cd57ac-ca50-4ac4-b8ee-5293090297a1",
+   "name": "Respond — Wage Update",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2680,
+    560
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "application/json; charset=utf-8"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "0d243f30-a3dc-432a-b74b-9824dc186d40",
+   "name": "Log Run Summary",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2920,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nreturn [{json: {\n  logged: true,\n  roster_label: d.roster_label,\n  effective_date: d.effective_date,\n  source: d.source,\n  verdict: d.verdict,\n  totals: d.totals,\n  flags: d.flags,\n  summary: 'Jan 1 wage update ' + d.roster_label + ': ' + d.verdict + ', '\n    + d.totals.raise_needed_count + ' raise(s) $' + d.totals.weekly_shortfall_total\n    + '/week ($' + d.totals.yearly_shortfall_total + '/year), '\n    + d.totals.no_change_count + ' no-change, ' + d.totals.exempt_risk_count\n    + ' exempt-risk (gap $' + d.totals.exempt_gap_total + '), '\n    + d.totals.unknown_count + ' unknown.'\n}}];\n"
+   }
+  },
+  {
+   "id": "26afc6ce-46e0-450e-8109-77cd155054c7",
+   "name": "Groq Chat Model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+   "typeVersion": 1,
+   "position": [
+    1720,
+    60
+   ],
+   "parameters": {
+    "model": "openai/gpt-oss-120b",
+    "options": {
+     "temperature": 0.3,
+     "maxTokensToSample": 8000
+    }
+   },
+   "credentials": {
+    "groqApi": {
+     "id": "7JX1ltl0qs1xrSEY",
+     "name": "Groq account"
+    }
+   }
+  }
+ ],
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
